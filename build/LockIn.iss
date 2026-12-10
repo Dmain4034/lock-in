@@ -1,5 +1,5 @@
-; Lock In installer (Inno Setup). Build with build\Build-Package.ps1.
-#define AppVersion "2.0.0"
+﻿; Lock In installer (Inno Setup). Build with build\Build-Package.ps1.
+#define AppVersion "1.0.0"
 
 [Setup]
 AppId={{6C1F4E2A-9B7D-4C3E-A5F1-2D8E7B4C9A10}

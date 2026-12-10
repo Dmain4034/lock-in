@@ -1,4 +1,4 @@
-// Lock In.exe: the app. Runs Lock In's scripts (in the "app" folder next to it) inside this
+﻿// Lock In.exe: the app. Runs Lock In's scripts (in the "app" folder next to it) inside this
 // process with the PowerShell engine that ships with Windows; no powershell.exe, no console.
 //   Lock In.exe                    the app
 //   Lock In.exe --now-playing      just the music widget
@@ -15,8 +15,8 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyTitle("Lock In")]
 [assembly: System.Reflection.AssemblyProduct("Lock In")]
 [assembly: System.Reflection.AssemblyDescription("One-button focus mode for Windows")]
-[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]
 
 static class LockInApp {
     [STAThread]

@@ -1,6 +1,6 @@
-# Lock In: developer notes
+﻿# Lock In: developer notes
 
-## Building and sharing (2.0)
+## Building and sharing
 - `build\Build-Package.ps1` builds `build\Lock In.exe` and the installer `dist\LockIn-Setup.exe`.
 - **Lock In.exe** (`build\LockInApp.cs`) runs the scripts inside itself, using the PowerShell
   engine that ships with Windows, so it never starts powershell.exe. Arguments:
@@ -10,7 +10,7 @@
   Windows' installed apps. Uninstalling unlocks first.
 - To release: raise `AppVersion` in `LockIn.iss` and `AssemblyVersion` in `LockInApp.cs`, build,
   then `gh release create vX.Y.Z dist\LockIn-Setup.exe`.
-- Why not launch PowerShell from a small exe? Norton froze that exe every time (1.0 used shortcuts instead).
+- Why not launch PowerShell from a small exe? Norton froze that exe every time.
 ## Bugs fixed on the night of 2026-12-08
 - **Emergency Unlock could be killed by Lock In.** Run from Task Manager, it opens a command window,
   and the instant blocker closed that window, killing the unlock. Console windows are now left to
