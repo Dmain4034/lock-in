@@ -1,16 +1,21 @@
 ﻿# Lock In: developer notes
 
 ## Building and sharing
-- `build\Build-Package.ps1` builds `build\Lock In.exe` and the installer `dist\LockIn-Setup.exe`.
-- **Lock In.exe** (`build\LockInApp.cs`) runs the scripts inside itself, using the PowerShell
-  engine that ships with Windows, so it never starts powershell.exe. Arguments:
-  `--now-playing` and `--emergency`. A copy named `Emergency Unlock.exe` always runs the unlock.
+- Lock In is C# (WPF on .NET Framework 4.8, which every Windows 10/11 PC has). Source in `src\`:
+  `Program.cs` (entry, modes), `MainWindow.cs` (home, picker, lock bar, lock/unlock, updates),
+  `Core.cs` (apps, blocking, wallpaper, state, stats), `NowPlaying.cs` (music widget),
+  `Guard.cs` / `DesktopGuard.cs` / `Native.cs` / `Glow.cs` (Windows hooks and drawing), `ui\*.xaml` (layouts).
+- `build\Build-Package.ps1` compiles it with the C# compiler built into Windows (so: C# 5, no `?.`,
+  no `$"..."`), then builds the installer `dist\LockIn-Setup.exe`. `-ExeOnly` builds just the exe.
+- `Lock In.exe` arguments: `--now-playing`, `--emergency`, `-DryRun`, `-AutoLock -Minutes N`.
+  A copy named `Emergency Unlock.exe` always runs the unlock.
+- Your data lives in `%LOCALAPPDATA%\LockIn` (set `LOCKIN_DATA` to use another folder for tests).
+  The first run moves allowed.json / stats.json over from the old PowerShell version's `app\data`.
 - The installer (Inno Setup, `build\LockIn.iss`) puts Lock In in `%LOCALAPPDATA%\Programs\LockIn`
-  and needs no admin. It adds Start menu entries, an optional desktop icon, and an entry in
-  Windows' installed apps. Uninstalling unlocks first.
-- To release: raise `AppVersion` in `LockIn.iss` and `AssemblyVersion` in `LockInApp.cs`, build,
-  then `gh release create vX.Y.Z dist\LockIn-Setup.exe`.
-- Why not launch PowerShell from a small exe? Norton froze that exe every time.
+  and needs no admin. Start menu entries, optional desktop icon, and Windows' installed apps entry.
+  Uninstalling unlocks first.
+- The music widget reaches Windows' media controls through reflection, because the built-in
+  compiler can't reference them directly.
 ## Bugs fixed on the night of 2026-12-08
 - **Emergency Unlock could be killed by Lock In.** Run from Task Manager, it opens a command window,
   and the instant blocker closed that window, killing the unlock. Console windows are now left to
@@ -42,7 +47,7 @@ like Discord's online list.
 - Things to decide first: friend codes or one shared list, and whether usernames need a password.
 
 ## Releasing an update
-1. Bump the version in LockIn.Core.ps1 ($script:AppVersion), build\LockIn.iss (AppVersion) and build\LockInApp.cs (AssemblyVersion / AssemblyFileVersion).
+1. Bump the version in src\Core.cs (AppVersion), src\Program.cs (AssemblyVersion / AssemblyFileVersion) and build\LockIn.iss (AppVersion).
 2. Run build\Build-Package.ps1.
 3. Publish a GitHub release tagged vX.Y.Z with dist\LockIn-Setup.exe attached.
    The FIRST line of the release notes is the "what's new" line shown in everyone's update bar: keep it short.

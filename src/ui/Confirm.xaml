@@ -1,0 +1,34 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lock In" Width="464" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
+        FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="White">
+  <Window.Resources>
+    <!--SHARED-->
+  </Window.Resources>
+  <Border x:Name="Root" Margin="22" CornerRadius="24" Background="#0E0E0E" BorderBrush="#24FFFFFF" BorderThickness="1"
+          Effect="{StaticResource CardShadow}">
+    <StackPanel Margin="26,24,26,24">
+      <Border Width="42" Height="42" CornerRadius="13" Background="#14FFFFFF" HorizontalAlignment="Left">
+        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Border>
+      <TextBlock Text="Ready to lock in?" FontSize="24" FontWeight="Bold" Margin="0,16,0,0"/>
+      <TextBlock x:Name="Sub" Text="These apps will close. Save anything you need first." FontSize="13"
+                 Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,16"/>
+      <Border CornerRadius="14" BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="6">
+        <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Hidden">
+          <StackPanel x:Name="List"/>
+        </ScrollViewer>
+      </Border>
+      <Grid Margin="0,20,0,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="10"/>
+          <ColumnDefinition Width="1.6*"/>
+        </Grid.ColumnDefinitions>
+        <Button x:Name="NoBtn" Style="{StaticResource Outline}" Content="Not yet"/>
+        <Button x:Name="YesBtn" Grid.Column="2" Style="{StaticResource Solid}" Content="Close them &amp; lock in"/>
+      </Grid>
+    </StackPanel>
+  </Border>
+</Window>

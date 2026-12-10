@@ -1,0 +1,6 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lock In backdrop" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" ShowInTaskbar="False"
+        Background="Black" Width="100" Height="100" Left="-20000" Top="-20000" ShowActivated="False">
+  <Image x:Name="Img" Stretch="UniformToFill"/>
+</Window>

@@ -32,12 +32,13 @@ Name: "desktopicon"; Description: "Put Lock In on my desktop"; GroupDescription:
 [Files]
 Source: "Lock In.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "Lock In.exe"; DestDir: "{app}"; DestName: "Emergency Unlock.exe"; Flags: ignoreversion
-Source: "..\LockIn.ps1"; DestDir: "{app}\app"; Flags: ignoreversion
-Source: "..\LockIn.Core.ps1"; DestDir: "{app}\app"; Flags: ignoreversion
-Source: "..\NowPlaying.ps1"; DestDir: "{app}\app"; Flags: ignoreversion
-Source: "..\Emergency-Unlock.ps1"; DestDir: "{app}\app"; Flags: ignoreversion
-Source: "lockin.ico"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "..\README.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
+
+[InstallDelete]
+; Lock In 1.0 ran PowerShell scripts from {app}\app. Remove them, but keep app\data:
+; the new Lock In moves your apps and stats from there to %LOCALAPPDATA%\LockIn the first time it runs.
+Type: files; Name: "{app}\app\*.ps1"
+Type: files; Name: "{app}\app\lockin.ico"
 
 [Icons]
 Name: "{userprograms}\Lock In"; Filename: "{app}\Lock In.exe"
@@ -55,13 +56,14 @@ Filename: "{app}\Lock In.exe"; Flags: nowait; Check: WizardSilent
 Filename: "{app}\Emergency Unlock.exe"; Flags: waituntilterminated; RunOnceId: "LockInEmergency"
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{app}\app\data"
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{localappdata}\LockIn"
 
 [Code]
 function InitializeSetup(): Boolean;
 begin
   Result := True;
-  if FileExists(ExpandConstant('{localappdata}\Programs\LockIn\app\data\state.json')) then
+  if FileExists(ExpandConstant('{localappdata}\LockIn\state.json')) or FileExists(ExpandConstant('{localappdata}\Programs\LockIn\app\data\state.json')) then
   begin
     MsgBox('Lock In is locked in right now. Unlock first, then run setup again.', mbError, MB_OK);
     Result := False;

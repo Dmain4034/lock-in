@@ -32,6 +32,8 @@ Pick the apps you actually need, like your browser, Spotify or Teams, and hit **
 | 🎵 **Music widget** | See what's playing, with album art, skip and a seek bar, without leaving your work. |
 | ⌨️ **No escape key** | The Windows key is blocked. Windows+D and Windows+Shift+S (screenshots) still work. |
 | 📊 **Stats** | See how long you've locked in today, how many sessions you've done and how many distractions got blocked. |
+| 🔥 **Day streak** | Lock in at least once a day to keep your streak going. |
+| ⚡ **Quick start** | Press **Enter** to lock in. Lock In remembers your session length and where you put the music widget. |
 
 ## 🚀 Install
 
