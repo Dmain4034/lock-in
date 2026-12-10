@@ -1234,6 +1234,14 @@ $homeWin.Add_Closing({ param($s, $e) if ($script:Locked) { $e.Cancel = $true } }
 $app = New-Object System.Windows.Application
 $app.ShutdownMode = 'OnExplicitShutdown'
 try {
+    # Opening animation: the home window fades in and drifts up a few pixels.
+    $homeWin.Opacity = 0
+    $script:HomeSlide = New-Object System.Windows.Media.TranslateTransform 0, 14
+    $H.Root.RenderTransform = $script:HomeSlide
+    $homeWin.Add_ContentRendered({
+        $homeWin.BeginAnimation([System.Windows.Window]::OpacityProperty, (New-Fade 1 320))
+        $script:HomeSlide.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, (New-Slide 14 0 420))
+    })
     if ($AutoLock) { $homeWin.Add_ContentRendered({ Start-LockIn }) }
     elseif ($script:FirstRun) {
         # First time on this PC: pick your apps before anything else.
