@@ -1,0 +1,8 @@
+# Your personal Lock In data: stats, app list, logs, wallpaper backup. Never upload.
+data/
+
+# Build output (the zip goes on the Releases page instead).
+dist/
+
+# Shortcuts point at paths on this PC only.
+*.lnk
