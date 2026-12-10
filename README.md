@@ -58,6 +58,7 @@ That closes Lock In and puts your taskbar, icons and wallpaper back. Restarting 
 ## 💡 Good to know
 
 - 🪟 Works on **Windows 10 and 11**.
+- 🔄 **Updates itself.** When a new version is out, an **Update now** button shows up on the home screen. Or hit **Later** or **Skip this version**.
 - 🛡️ Lock In blocks keys and closes other apps, which can make antivirus suspicious. If it gets flagged, add an exception for the Lock In folder.
 - 🗑️ To uninstall: **Settings → Apps → Installed apps → Lock In → Uninstall**.
 

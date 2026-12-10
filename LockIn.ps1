@@ -186,6 +186,21 @@ $homeXaml = @'
 
       <!-- title -->
       <StackPanel Grid.Row="1" Margin="0,30,0,0">
+        <!-- update available (shown only when GitHub has a newer version) -->
+        <Border x:Name="UpdateBar" Visibility="Collapsed" CornerRadius="14" Background="#14FFFFFF"
+                BorderBrush="#33FFFFFF" BorderThickness="1" Padding="14,10" Margin="0,-12,0,22">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="14" VerticalAlignment="Center" Margin="0,0,9,0"/>
+              <TextBlock x:Name="UpdateText" Text="A new version of Lock In is out" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+              <Button x:Name="UpdateNow" Style="{StaticResource Solid}" Content="Update now" Height="32" Padding="14,0" FontSize="12"/>
+              <Button x:Name="UpdateLater" Style="{StaticResource Ghost}" Content="Later" Margin="6,0,0,0" FontSize="12"/>
+              <Button x:Name="UpdateSkip" Style="{StaticResource Ghost}" Content="Skip this version" FontSize="12"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
         <TextBlock Text="Time to" FontSize="20" Foreground="{StaticResource Muted}" FontWeight="SemiBold"/>
         <TextBlock Text="lock in." FontSize="60" FontWeight="Black" Foreground="White" Margin="-2,-10,0,0"/>
         <TextBlock x:Name="Status" Text="Everything goes dark except the apps below."
@@ -458,7 +473,7 @@ $backdropXaml = @'
 
 $homeWin = New-Window $homeXaml
 $bar     = New-Window $barXaml
-$H = @{}; foreach ($n in 'Root','CloseBtn','Status','D25','D50','D90','DInf','AppsPanel','LockBtn','DryRunTag','EditApps','StatTime','StatSessions','StatBlocked') { $H[$n] = $homeWin.FindName($n) }
+$H = @{}; foreach ($n in 'Root','CloseBtn','Status','D25','D50','D90','DInf','AppsPanel','LockBtn','DryRunTag','EditApps','StatTime','StatSessions','StatBlocked','UpdateBar','UpdateText','UpdateNow','UpdateLater','UpdateSkip') { $H[$n] = $homeWin.FindName($n) }
 $B = @{}; foreach ($n in 'TimerText','ModeText','AppsBar','UnlockPanel','PhraseBox','Hint','ConfirmUnlock','CancelUnlock','BlockedCount','LastBlocked','UnlockBtn','MusicBtn','RightPanel','RightDivider','ProgressTrack','ProgressFill') { $B[$n] = $bar.FindName($n) }
 
 if ($DryRun) { $H.DryRunTag.Visibility = 'Visible' }
@@ -1205,6 +1220,79 @@ function Test-UnlockPhrase {
     else { $B.PhraseBox.Text = ''; $B.Hint.Text = "not quite. type: $($script:UnlockPhrase)" }
 }
 
+# ------------------------------------------------------------------ updates
+# On open: ask GitHub (in the background) for the newest release. If it's newer than this copy and
+# not skipped, show the update bar. Nothing updates without a click.
+$script:UpdateFile = Join-Path $script:DataDir 'update.json'
+$script:Update = $null
+
+function Start-UpdateCheck {
+    $ps = [PowerShell]::Create()
+    [void]$ps.AddScript({
+        param($repo)
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $r = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 8 -Headers @{ 'User-Agent' = 'LockIn-updater' }
+        $asset = @($r.assets | Where-Object { $_.name -like '*Setup*.exe' })[0]
+        if ($asset) { [pscustomobject]@{ Tag = $r.tag_name; Url = $asset.browser_download_url } }
+    }).AddArgument($script:UpdateRepo)
+    $script:UpdateJob = @{ PS = $ps; Handle = $ps.BeginInvoke() }
+    $t = New-Object System.Windows.Threading.DispatcherTimer
+    $t.Interval = [TimeSpan]::FromMilliseconds(400)
+    $t.Add_Tick({ param($s, $e)
+        $j = $script:UpdateJob
+        if (-not $j.Handle.IsCompleted) { return }
+        $s.Stop()
+        try { $res = @($j.PS.EndInvoke($j.Handle))[0]; if ($res) { Show-UpdateBar $res } } catch { }   # offline etc.: just no bar
+        $j.PS.Dispose()
+    })
+    $t.Start()
+}
+
+function Show-UpdateBar($release) {
+    try { $latest = [version]($release.Tag.TrimStart('v')); $mine = [version]$script:AppVersion } catch { return }
+    if ($latest -le $mine) { return }
+    $skipped = $null
+    if (Test-Path $script:UpdateFile) { try { $skipped = (Get-Content $script:UpdateFile -Raw | ConvertFrom-Json).skipped } catch { } }
+    if ($skipped -eq $release.Tag) { return }
+    $script:Update = $release
+    $H.UpdateText.Text = "Lock In $($release.Tag.TrimStart('v')) is out"
+    $H.UpdateBar.Opacity = 0
+    $H.UpdateBar.Visibility = 'Visible'
+    $H.UpdateBar.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-Fade 1 300))
+}
+
+function Hide-UpdateBar { $H.UpdateBar.Visibility = 'Collapsed' }
+
+# Download the new installer, run it, and close (the installer reopens Lock In when it's done).
+function Install-Update {
+    if (-not $script:Update -or $script:Locked) { return }
+    $H.UpdateNow.IsEnabled = $false; $H.UpdateLater.IsEnabled = $false; $H.UpdateSkip.IsEnabled = $false
+    $H.UpdateText.Text = 'Downloading update...'
+    $script:UpdateSetup = Join-Path $env:TEMP 'LockIn-Setup.exe'
+    $wc = New-Object System.Net.WebClient
+    $wc.Headers.Add('User-Agent', 'LockIn-updater')
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $wc.Add_DownloadProgressChanged({ param($s, $e) $H.UpdateText.Text = "Downloading update... $($e.ProgressPercentage)%" })
+    $wc.Add_DownloadFileCompleted({ param($s, $e)
+        if ($e.Error) {
+            $H.UpdateText.Text = "Couldn't download the update. Try again later."
+            $H.UpdateNow.IsEnabled = $true; $H.UpdateLater.IsEnabled = $true; $H.UpdateSkip.IsEnabled = $true
+            return
+        }
+        $H.UpdateText.Text = 'Installing...'
+        Start-Process $script:UpdateSetup -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+        $script:AllowBarClose = $true; $bar.Close(); $homeWin.Close(); [System.Windows.Application]::Current.Shutdown()
+    })
+    $wc.DownloadFileAsync([Uri]$script:Update.Url, $script:UpdateSetup)
+}
+
+$H.UpdateNow.Add_Click({ Install-Update })
+$H.UpdateLater.Add_Click({ Hide-UpdateBar })
+$H.UpdateSkip.Add_Click({
+    if ($script:Update) { @{ skipped = $script:Update.Tag } | ConvertTo-Json | Set-Content $script:UpdateFile -Encoding UTF8 }
+    Hide-UpdateBar
+})
+
 # ------------------------------------------------------------------ wiring
 $H.Root.Add_MouseLeftButtonDown({ try { $homeWin.DragMove() } catch { } })
 $H.LockBtn.Add_Click({ Start-LockIn })
@@ -1242,6 +1330,7 @@ try {
         $homeWin.BeginAnimation([System.Windows.Window]::OpacityProperty, (New-Fade 1 320))
         $script:HomeSlide.BeginAnimation([System.Windows.Media.TranslateTransform]::YProperty, (New-Slide 14 0 420))
     })
+    if (-not $AutoLock) { $homeWin.Add_ContentRendered({ Start-UpdateCheck }) }
     if ($AutoLock) { $homeWin.Add_ContentRendered({ Start-LockIn }) }
     elseif ($script:FirstRun) {
         # First time on this PC: pick your apps before anything else.

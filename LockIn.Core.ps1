@@ -5,6 +5,11 @@
 # Which apps are allowed is picked in the app ("Choose apps") and saved to data\allowed.json.
 # These are only the first-run defaults (matched against Start menu names).
 $script:DefaultApps = @('^Claude$', '^Spotify$', '^Opera GX')
+
+# This version, and where new versions are published (GitHub releases). Bump AppVersion for every release.
+$script:AppVersion = '1.0.0'
+if ($env:LOCKIN_TEST_VERSION) { $script:AppVersion = $env:LOCKIN_TEST_VERSION }   # testing the update bar only
+$script:UpdateRepo = 'Dmain4034/lock-in'
 $script:AllowedApps = @()
 
 # Extra processes that are always allowed (Task Manager stays as an escape hatch).

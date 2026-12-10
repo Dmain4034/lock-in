@@ -47,6 +47,8 @@ Name: "{userdesktop}\Lock In"; Filename: "{app}\Lock In.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Lock In.exe"; Description: "Open Lock In now"; Flags: nowait postinstall skipifsilent
+; In-app updates run this installer silently: reopen Lock In when they finish.
+Filename: "{app}\Lock In.exe"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
 ; Unlock and put the taskbar / wallpaper back before removing anything.
