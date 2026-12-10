@@ -1,22 +1,16 @@
 # Lock In: developer notes
 
-## Sharing with friends
-- Build: `build\Build-Package.ps1` makes `dist\LockIn\` and `dist\LockIn.zip` (about 40 KB).
-- The zip holds only program files. Your `data\` folder (stats, app list, logs, wallpaper backup) is never included.
-- Friends unzip it and double-click **Install Lock In.cmd**. Setup:
-  - copies Lock In to `%LOCALAPPDATA%\Programs\LockIn` (no admin needed),
-  - clears the "downloaded from the internet" mark on the files,
-  - adds Desktop and Start menu shortcuts (Lock In, Now Playing, Emergency Unlock, Uninstall),
-  - opens Lock In. On first launch the app picker opens so they can choose their own apps.
-- Running setup again updates Lock In and keeps their settings. It refuses to run while locked in.
-- Uninstall: Start menu > Lock In > Uninstall Lock In.
-
-### Why there's no Lock In.exe
-I tried a small .exe launcher, and Norton froze it every time, even in an empty folder.
-A program that starts hidden PowerShell with "-ExecutionPolicy Bypass" is exactly what malware
-does, so antivirus holds it. Shortcuts that run the same command work fine (your own shortcuts
-already do), so setup makes shortcuts instead.
-
+## Building and sharing (2.0)
+- `build\Build-Package.ps1` builds `build\Lock In.exe` and the installer `dist\LockIn-Setup.exe`.
+- **Lock In.exe** (`build\LockInApp.cs`) runs the scripts inside itself, using the PowerShell
+  engine that ships with Windows, so it never starts powershell.exe. Arguments:
+  `--now-playing` and `--emergency`. A copy named `Emergency Unlock.exe` always runs the unlock.
+- The installer (Inno Setup, `build\LockIn.iss`) puts Lock In in `%LOCALAPPDATA%\Programs\LockIn`
+  and needs no admin. It adds Start menu entries, an optional desktop icon, and an entry in
+  Windows' installed apps. Uninstalling unlocks first.
+- To release: raise `AppVersion` in `LockIn.iss` and `AssemblyVersion` in `LockInApp.cs`, build,
+  then `gh release create vX.Y.Z dist\LockIn-Setup.exe`.
+- Why not launch PowerShell from a small exe? Norton froze that exe every time (1.0 used shortcuts instead).
 ## Bugs fixed on the night of 2026-12-08
 - **Emergency Unlock could be killed by Lock In.** Run from Task Manager, it opens a command window,
   and the instant blocker closed that window, killing the unlock. Console windows are now left to

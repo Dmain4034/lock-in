@@ -518,7 +518,12 @@ function Get-BlockedWindows {
     # The console Lock In was started from (on Windows versions where it can't be hidden):
     # closing it would close Lock In itself.
     if ($null -eq $script:ParentPid) {
-        $script:ParentPid = try { [int](Get-CimInstance Win32_Process -Filter "ProcessId = $PID").ParentProcessId } catch { 0 }
+        $script:ParentPid = 0
+        try {
+            $pp = [int](Get-CimInstance Win32_Process -Filter "ProcessId = $PID").ParentProcessId
+            $pn = (Get-Process -Id $pp -ErrorAction Stop).ProcessName
+            if ($script:ConsoleHosts -contains $pn.ToLowerInvariant()) { $script:ParentPid = $pp }   # not Explorer (Lock In.exe)
+        } catch { }
     }
     foreach ($w in [LockInNative]::AppWindows()) {
         if ($w.Pid -eq $PID -or $w.Pid -eq $script:ParentPid) { continue }

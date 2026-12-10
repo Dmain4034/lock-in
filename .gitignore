@@ -6,3 +6,6 @@ dist/
 
 # Shortcuts point at paths on this PC only.
 *.lnk
+
+# Built by build\Build-Package.ps1
+build/Lock In.exe

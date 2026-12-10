@@ -1,26 +1,23 @@
-﻿# Build-Package.ps1 - builds dist\LockIn (the folder friends get) and dist\LockIn.zip.
+﻿# Build-Package.ps1 - builds Lock In.exe and the installer dist\LockIn-Setup.exe.
 # Only program files go in: never your data\ folder (stats, app list, logs, wallpaper backup).
+# Needs: Windows' built-in .NET Framework compiler, and Inno Setup 6 (winget install JRSoftware.InnoSetup).
 $ErrorActionPreference = 'Stop'
-$root  = Split-Path $PSScriptRoot -Parent
-$dist  = Join-Path $root 'dist'
-$pkg   = Join-Path $dist 'LockIn'
+$root = Split-Path $PSScriptRoot -Parent
+$dist = Join-Path $root 'dist'
 
+# 1) Lock In.exe: runs the scripts inside itself with the PowerShell engine built into Windows.
+$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$sma = [PSObject].Assembly.Location
+& $csc /nologo /target:winexe /optimize+ "/win32icon:$PSScriptRoot\lockin.ico" "/r:$sma" /r:System.Windows.Forms.dll /r:System.Core.dll "/out:$PSScriptRoot\Lock In.exe" "$PSScriptRoot\LockInApp.cs"
+if ($LASTEXITCODE) { throw 'Lock In.exe build failed' }
+
+# 2) Installer.
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) { throw 'Inno Setup 6 not found. Install it with: winget install JRSoftware.InnoSetup' }
 if (Test-Path $dist) { Remove-Item $dist -Recurse -Force }
-New-Item -ItemType Directory -Force (Join-Path $pkg 'app') | Out-Null
+& $iscc /Q "$PSScriptRoot\LockIn.iss"
+if ($LASTEXITCODE) { throw 'installer build failed' }
 
-# No .exe launcher: antivirus holds programs that start hidden PowerShell. Setup makes shortcuts instead.
-
-foreach ($f in 'LockIn.ps1', 'LockIn.Core.ps1', 'NowPlaying.ps1', 'Emergency-Unlock.ps1', 'Setup.ps1', 'Uninstall.ps1') {
-    Copy-Item (Join-Path $root $f) (Join-Path $pkg 'app')
-}
-Copy-Item "$PSScriptRoot\lockin.ico" (Join-Path $pkg 'app')
-Copy-Item (Join-Path $root 'README.txt') $pkg
-
-# Double-click installer.
-$cmd = "@echo off`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -File `"%~dp0app\Setup.ps1`"`r`n"
-[IO.File]::WriteAllText((Join-Path $pkg 'Install Lock In.cmd'), $cmd, [Text.Encoding]::ASCII)
-
-$zip = Join-Path $dist 'LockIn.zip'
-Compress-Archive -Path $pkg -DestinationPath $zip
-Get-ChildItem $pkg -Recurse -File | ForEach-Object { $_.FullName.Substring($pkg.Length + 1) }
-"zip: $zip ($([math]::Round((Get-Item $zip).Length / 1KB)) KB)"
+$setup = Join-Path $dist 'LockIn-Setup.exe'
+"installer: $setup ($([math]::Round((Get-Item $setup).Length / 1KB)) KB)"

@@ -11,13 +11,11 @@ While you're locked in:
   - Task Manager (Ctrl+Shift+Esc) always works.
 
 INSTALL
-  1. Unzip the whole LockIn folder (right-click the zip > Extract All).
-  2. Double-click "Install Lock In.cmd".
-     If Windows asks whether to run it, choose Run / Run anyway.
+  1. Download LockIn-Setup.exe and open it.
+     If Windows says "Windows protected your PC", click "More info" > "Run anyway".
      (Lock In isn't from a big company, so Windows doesn't recognise it yet.)
-  3. Open "Lock In" from your desktop. The first time, pick which apps you want to keep.
-
-  No admin needed. It installs to %LOCALAPPDATA%\Programs\LockIn.
+  2. Click through the installer. No admin needed.
+  3. Open Lock In. The first time, pick which apps you want to keep.
 
 UNLOCKING
   Click Unlock on the bar and type:  i am done locking in
@@ -26,14 +24,13 @@ UNLOCKING
 IF IT EVER GETS STUCK
   1. Press Ctrl+Shift+Esc to open Task Manager.
   2. Click "Run new task" > "Browse...", go to %LOCALAPPDATA%\Programs\LockIn
-     and pick "Emergency Unlock.cmd". Press OK.
+     and pick "Emergency Unlock.exe". Press OK.
   That closes Lock In and puts your taskbar, icons and wallpaper back.
   Restarting your PC also works: Lock In puts everything back the next time it opens.
 
 ANTIVIRUS
   Lock In blocks keys and closes other apps' windows, which can look suspicious to
-  antivirus software (Norton, for example). If it gets flagged, you can add an
-  exception for the Lock In folder.
+  antivirus software. If it gets flagged, add an exception for the Lock In folder.
 
 UNINSTALL
-  Start menu > Lock In > Uninstall Lock In.
+  Windows Settings > Apps > Installed apps > Lock In > Uninstall.
