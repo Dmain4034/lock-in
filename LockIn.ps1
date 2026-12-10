@@ -194,6 +194,8 @@ $homeXaml = @'
               <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="14" VerticalAlignment="Center" Margin="0,0,9,0"/>
               <TextBlock x:Name="UpdateText" Text="A new version of Lock In is out" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
             </StackPanel>
+            <TextBlock x:Name="UpdateNotes" Visibility="Collapsed" FontSize="12" Foreground="{StaticResource Muted}"
+                       TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis" Margin="23,4,0,0"/>
             <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
               <Button x:Name="UpdateNow" Style="{StaticResource Solid}" Content="Update now" Height="32" Padding="14,0" FontSize="12"/>
               <Button x:Name="UpdateLater" Style="{StaticResource Ghost}" Content="Later" Margin="6,0,0,0" FontSize="12"/>
@@ -473,7 +475,7 @@ $backdropXaml = @'
 
 $homeWin = New-Window $homeXaml
 $bar     = New-Window $barXaml
-$H = @{}; foreach ($n in 'Root','CloseBtn','Status','D25','D50','D90','DInf','AppsPanel','LockBtn','DryRunTag','EditApps','StatTime','StatSessions','StatBlocked','UpdateBar','UpdateText','UpdateNow','UpdateLater','UpdateSkip') { $H[$n] = $homeWin.FindName($n) }
+$H = @{}; foreach ($n in 'Root','CloseBtn','Status','D25','D50','D90','DInf','AppsPanel','LockBtn','DryRunTag','EditApps','StatTime','StatSessions','StatBlocked','UpdateBar','UpdateText','UpdateNotes','UpdateNow','UpdateLater','UpdateSkip') { $H[$n] = $homeWin.FindName($n) }
 $B = @{}; foreach ($n in 'TimerText','ModeText','AppsBar','UnlockPanel','PhraseBox','Hint','ConfirmUnlock','CancelUnlock','BlockedCount','LastBlocked','UnlockBtn','MusicBtn','RightPanel','RightDivider','ProgressTrack','ProgressFill') { $B[$n] = $bar.FindName($n) }
 
 if ($DryRun) { $H.DryRunTag.Visibility = 'Visible' }
@@ -1233,7 +1235,12 @@ function Start-UpdateCheck {
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $r = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/latest" -TimeoutSec 8 -Headers @{ 'User-Agent' = 'LockIn-updater' }
         $asset = @($r.assets | Where-Object { $_.name -like '*Setup*.exe' })[0]
-        if ($asset) { [pscustomobject]@{ Tag = $r.tag_name; Url = $asset.browser_download_url } }
+        if ($asset) {
+            # "What's new": the first line of the release notes, without Markdown symbols.
+            $note = @(([string]$r.body) -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })[0]
+            if ($note) { $note = ($note -replace '\[([^\]]*)\]\([^)]*\)', '$1' -replace '[*_`#>]', '').Trim() }
+            [pscustomobject]@{ Tag = $r.tag_name; Url = $asset.browser_download_url; Notes = $note }
+        }
     }).AddArgument($script:UpdateRepo)
     $script:UpdateJob = @{ PS = $ps; Handle = $ps.BeginInvoke() }
     $t = New-Object System.Windows.Threading.DispatcherTimer
@@ -1256,6 +1263,7 @@ function Show-UpdateBar($release) {
     if ($skipped -eq $release.Tag) { return }
     $script:Update = $release
     $H.UpdateText.Text = "Lock In $($release.Tag.TrimStart('v')) is out"
+    if ($release.Notes) { $H.UpdateNotes.Text = $release.Notes; $H.UpdateNotes.Visibility = 'Visible' }
     $H.UpdateBar.Opacity = 0
     $H.UpdateBar.Visibility = 'Visible'
     $H.UpdateBar.BeginAnimation([System.Windows.UIElement]::OpacityProperty, (New-Fade 1 300))

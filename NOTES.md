@@ -40,3 +40,9 @@ like Discord's online list.
   - While locked in, the app updates `last_seen` every 30 s.
   - The home screen lists friends with a `last_seen` under a minute old.
 - Things to decide first: friend codes or one shared list, and whether usernames need a password.
+
+## Releasing an update
+1. Bump the version in LockIn.Core.ps1 ($script:AppVersion), build\LockIn.iss (AppVersion) and build\LockInApp.cs (AssemblyVersion / AssemblyFileVersion).
+2. Run build\Build-Package.ps1.
+3. Publish a GitHub release tagged vX.Y.Z with dist\LockIn-Setup.exe attached.
+   The FIRST line of the release notes is the "what's new" line shown in everyone's update bar: keep it short.
